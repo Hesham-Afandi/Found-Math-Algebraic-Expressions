@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>✏️ تأسيس التعابير الجبرية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; }
+        body.en-mode { font-family: 'Inter', sans-serif; }
+        .correct { background-color: #dcfce7 !important; border-color: #16a34a !important; }
+        .incorrect { background-color: #fee2e2 !important; border-color: #dc2626 !important; }
+        .timer-warning { color: #dc2626 !important; animation: pulse 1s infinite; }
+        @keyframes pulse { 50% { opacity: 0.7; } }
+        @media print { .no-print { display: none !important; } }
+        .success-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-weight: bold; font-size: 0.875rem; }
+        .grade-excellent { background: #dcfce7; color: #166534; }
+        .grade-good { background: #fef3c7; color: #92400e; }
+        .grade-pass { background: #dbeafe; color: #1e40af; }
+        .grade-fail { background: #fee2e2; color: #991b1b; }
+        .lang-switch {
+            position: fixed; top: 16px; left: 16px; z-index: 100;
+            background: white; padding: 6px; border-radius: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15); display: flex; gap: 4px;
+            border: 2px solid #0d9488;
+        }
+        [dir="ltr"] .lang-switch { left: auto; right: 16px; }
+        .lang-btn {
+            padding: 6px 14px; border-radius: 20px; cursor: pointer; font-weight: bold;
+            transition: all 0.3s; border: none; font-size: 0.875rem;
+            background: transparent; color: #6b7280;
+        }
+        .lang-btn.active { background: #0d9488; color: white; box-shadow: 0 2px 6px rgba(13,148,136,0.4); }
+        .lang-btn:hover:not(.active) { background: #f0fdfa; color: #0d9488; }
+        .shuffle-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #f59e0b, #ef4444);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+        .svg-graph {
+            display: block;
+            margin: 12px auto;
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .graph-container { text-align: center; margin: 10px 0; }
+        .math-display {
+            display: inline-block;
+            direction: ltr;
+            font-family: 'Times New Roman', 'Cambria Math', serif;
+            font-size: 1.2em;
+            padding: 4px 10px;
+            background: #f0fdfa;
+            border-radius: 6px;
+            margin: 2px;
+            color: #115e59;
+            font-weight: 700;
+        }
+        .save-indicator {
+            position: fixed; bottom: 20px; left: 20px; z-index: 200;
+            background: #10b981; color: white; padding: 8px 16px;
+            border-radius: 20px; font-size: 0.8rem; font-weight: bold;
+            opacity: 0; transition: opacity 0.3s; pointer-events: none;
+            box-shadow: 0 4px 12px rgba(16,185,129,0.4);
+        }
+        .save-indicator.show { opacity: 1; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-teal-50 to-cyan-50 text-gray-800 p-4 md:p-8 min-h-screen">
+
+    <div class="lang-switch no-print">
+        <button class="lang-btn active" onclick="setLanguage('ar')" id="btn-ar">عربي</button>
+        <button class="lang-btn" onclick="setLanguage('en')" id="btn-en">EN</button>
+    </div>
+
+    <div id="saveIndicator" class="save-indicator">💾 <span data-ar="تم الحفظ" data-en="Saved">تم الحفظ</span></div>
+
+    <div id="timer-container" class="max-w-4xl mx-auto mb-4 text-center no-print">
+        <div class="bg-white p-4 rounded-2xl shadow-md inline-block border-2 border-teal-100">
+            <span class="text-gray-600 ml-2" data-ar="⏰ الوقت المتبقي:" data-en="⏰ Time Remaining:">⏰ الوقت المتبقي:</span>
+            <span id="timer" class="text-2xl font-bold text-teal-600 font-mono">45:00</span>
+            <span class="shuffle-badge" data-ar="🎲 أسئلة عشوائية" data-en="🎲 Random Questions">🎲 أسئلة عشوائية</span>
+        </div>
+    </div>
+
+    <div class="max-w-4xl mx-auto mb-6 flex flex-wrap gap-3 justify-center no-print">
+        <button onclick="toggleAnswers()" class="bg-teal-600 hover:bg-teal-700 text-white px-5 py-2 rounded-xl font-medium transition shadow cursor-pointer" data-ar="👀 إظهار / إخفاء الإجابات" data-en="👀 Show / Hide Answers">👀 إظهار / إخفاء الإجابات</button>
+        <button onclick="window.print()" class="bg-gray-700 hover:bg-gray-900 text-white px-5 py-2 rounded-xl font-medium transition shadow cursor-pointer" data-ar="🖨️ طباعة" data-en="🖨️ Print">🖨️ طباعة</button>
+        <button onclick="reshuffleExam()" class="bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white px-5 py-2 rounded-xl font-medium transition shadow cursor-pointer" data-ar="🔄 أسئلة جديدة" data-en="🔄 New Questions">🔄 أسئلة جديدة</button>
+        <button onclick="clearProgress()" class="bg-red-500 hover:bg-red-600 text-white px-5 py-2 rounded-xl font-medium transition shadow cursor-pointer" data-ar="🗑️ مسح التقدم" data-en="🗑️ Clear Progress">🗑️ مسح التقدم</button>
+    </div>
+
+    <header class="max-w-4xl mx-auto bg-white p-6 rounded-2xl shadow-lg mb-8 border-4 border-teal-400">
+        <div class="text-center">
+            <h1 class="text-2xl md:text-3xl font-bold text-gray-900 mb-2" data-ar="✏️ تأسيس التعابير الجبرية" data-en="✏️ Algebraic Expressions Foundation">✏️ تأسيس التعابير الجبرية</h1>
+            <h2 class="text-lg text-teal-600 font-semibold" data-ar="Algebraic Expressions" data-en="Algebraic Expressions">Algebraic Expressions</h2>
+            <p class="text-sm text-gray-600 mt-2" data-ar="امتحان تأسيس يغطي: جمع وطرح التعابير الجبرية، ضرب وقسمة التعابير الجبرية" data-en="Foundation exam covering: Adding & subtracting algebraic expressions, Multiplying & dividing algebraic expressions">امتحان تأسيس يغطي: جمع وطرح التعابير الجبرية، ضرب وقسمة التعابير الجبرية</p>
+            <p class="text-xs text-green-600 mt-2 font-semibold" data-ar="💾 يتم حفظ تقدمك تلقائياً - يمكنك التحديث أو تغيير اللغة دون فقدان إجاباتك!" data-en="💾 Your progress is saved automatically - you can refresh or change language without losing your answers!">💾 يتم حفظ تقدمك تلقائياً - يمكنك التحديث أو تغيير اللغة دون فقدان إجاباتك!</p>
+        </div>
+        <div class="mt-4 flex flex-wrap justify-center gap-4 text-sm text-gray-600">
+            <span><span data-ar="📅 التاريخ:" data-en="📅 Date:">📅 التاريخ:</span> <input type="text" id="examDate" class="border-b-2 border-teal-300 bg-transparent w-28 text-center"></span>
+            <span><span data-ar="😊 الاسم:" data-en="😊 Name:">😊 الاسم:</span> <input type="text" id="studentName" class="border-b-2 border-teal-300 bg-transparent w-32 text-center" placeholder="اكتب اسمك"></span>
+            <span><span data-ar="🏫 الشعبة:" data-en="🏫 Class:">🏫 الشعبة:</span> <input type="text" id="studentClass" class="border-b-2 border-teal-300 bg-transparent w-28 text-center" placeholder="الشعبة"></span>
+            <span><span data-ar="⏰ المدة: 45 دقيقة" data-en="⏰ Duration: 45 min">⏰ المدة: 45 دقيقة</span></span>
+            <span><span data-ar="📊 المجموع: 100 درجة" data-en="📊 Total: 100 pts">📊 المجموع: 100 درجة</span></span>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto space-y-8" id="exam-content"></main>
+
+    <div class="text-center no-print pb-8 mt-8">
+        <button onclick="gradeExam()" class="bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white text-lg px-10 py-4 rounded-2xl font-bold shadow-xl transition transform hover:scale-105 cursor-pointer" data-ar="🎯 صحح إجاباتي!" data-en="🎯 Grade My Answers!">🎯 صحح إجاباتي!</button>
+    </div>
+
+    <div id="results-panel" class="max-w-4xl mx-auto mt-8 bg-white p-8 rounded-2xl shadow-2xl border-4 border-teal-400 hidden no-print">
+        <h2 class="text-3xl font-bold text-gray-900 mb-6 text-center" data-ar="🏆 نتيجتك يا بطل! 🏆" data-en="🏆 Your Results, Champion! 🏆">🏆 نتيجتك يا بطل! 🏆</h2>
+        <div class="grid md:grid-cols-3 gap-4 mb-6">
+            <div class="bg-blue-50 p-4 rounded-xl text-center"><p data-ar="😊 الاسم" data-en="😊 Name">😊 الاسم</p><p id="res-name" class="font-bold text-xl text-teal-700">-</p></div>
+            <div class="bg-purple-50 p-4 rounded-xl text-center"><p data-ar="📅 التاريخ" data-en="📅 Date">📅 التاريخ</p><p id="res-date" class="font-bold text-xl text-purple-700">-</p></div>
+            <div class="bg-cyan-50 p-4 rounded-xl text-center"><p data-ar="🌟 المجموع" data-en="🌟 Score">🌟 المجموع</p><p id="res-total" class="font-bold text-3xl text-cyan-600">0 / 100</p></div>
+        </div>
+        <div class="text-center mb-6">
+            <span id="success-badge" class="success-badge grade-excellent">-</span>
+            <p id="success-percent" class="text-4xl font-bold text-cyan-600 mt-2">100%</p>
+            <p class="text-sm text-gray-500" data-ar="نسبة النجاح" data-en="Success Rate">نسبة النجاح</p>
+        </div>
+        <div class="bg-gray-50 p-6 rounded-xl mb-6">
+            <h3 class="font-bold text-lg mb-4 text-gray-800" data-ar="📊 أدائك في كل قسم:" data-en="📊 Your Performance:">📊 أدائك في كل قسم:</h3>
+            <div class="space-y-3">
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-700" data-ar="🧩 المفاهيم الأساسية" data-en="🧩 Basic Concepts">🧩 المفاهيم الأساسية</span>
+                    <span id="sec1-score" class="font-bold text-teal-600">0/4</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-700" data-ar="➕ جمع التعابير الجبرية" data-en="➕ Adding Expressions">➕ جمع التعابير الجبرية</span>
+                    <span id="sec2-score" class="font-bold text-teal-600">0/4</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-700" data-ar="➖ طرح التعابير الجبرية" data-en="➖ Subtracting Expressions">➖ طرح التعابير الجبرية</span>
+                    <span id="sec3-score" class="font-bold text-teal-600">0/4</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-700" data-ar="✖️ ضرب التعابير الجبرية" data-en="✖️ Multiplying Expressions">✖️ ضرب التعابير الجبرية</span>
+                    <span id="sec4-score" class="font-bold text-teal-600">0/4</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-700" data-ar="➗ قسمة التعابير الجبرية" data-en="➗ Dividing Expressions">➗ قسمة التعابير الجبرية</span>
+                    <span id="sec5-score" class="font-bold text-teal-600">0/4</span>
+                </div>
+            </div>
+        </div>
+        <div class="text-center mb-6">
+            <button id="sendEmailBtn" onclick="sendResultsToEmail()" class="bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white text-lg px-8 py-3 rounded-2xl font-bold shadow-xl transition transform hover:scale-105 cursor-pointer" data-ar="📧 أرسل النتيجة للمعلم" data-en="📧 Send Results to Teacher">📧 أرسل النتيجة للمعلم</button>
+            <p id="emailStatus" class="text-sm mt-2 text-center font-medium"></p>
+        </div>
+        <div class="flex gap-3 justify-center">
+            <button onclick="window.print()" class="bg-gray-700 text-white px-6 py-3 rounded-xl font-semibold" data-ar="🖨️ طباعة النتيجة" data-en="🖨️ Print Results">🖨️ طباعة النتيجة</button>
+        </div>
+    </div>
+
+    <footer class="max-w-4xl mx-auto mt-10 mb-8 text-center text-gray-500 text-sm no-print">
+        © <span data-ar="التعابير الجبرية" data-en="Algebraic Expressions">التعابير الجبرية</span> | Mr. Mohammed Hesham ✏️
+    </footer>
+
+<script>
+// ==================== EmailJS Settings ====================
+const PUBLIC_KEY = "Rb3Lq8tXaFmc5YHUH";
+const SERVICE_ID = "service_w15m64i";
+const TEMPLATE_ID = "template_5b0u2tq";
+const TARGET_EMAIL = "mohammedhesham872@gmail.com";
+
+emailjs.init(PUBLIC_KEY);
+
+// ==================== 💾 نظام حفظ التقدم ====================
+const STORAGE_KEY = 'algebra_expressions_exam_v2';
+const TOTAL_TIME = 2700;
+const TOTAL_QUESTIONS = 20;
+
+let currentSeed = null;
+let answersVisible = false;
+let saveIndicatorTimeout = null;
+
+function mulberry32(a) {
+    return function() {
+        var t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    }
+}
+
+let rng = null;
+
+function showSaveIndicator() {
+    const indicator = document.getElementById('saveIndicator');
+    indicator.classList.add('show');
+    if (saveIndicatorTimeout) clearTimeout(saveIndicatorTimeout);
+    saveIndicatorTimeout = setTimeout(() => {
+        indicator.classList.remove('show');
+    }, 1500);
+}
+
+function saveState(showIndicator = true) {
+    try {
+        const state = {
+            seed: currentSeed,
+            lang: currentLang,
+            studentName: document.getElementById('studentName').value,
+            studentClass: document.getElementById('studentClass').value,
+            examDate: document.getElementById('examDate').value,
+            answers: getSelectedAnswers(),
+            timeRemaining: timeRemaining,
+            answersVisible: answersVisible,
+            savedAt: Date.now()
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (showIndicator) showSaveIndicator();
+    } catch (e) {
+        console.error('خطأ في الحفظ:', e);
+    }
+}
+
+function loadState() {
+    try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+            return JSON.parse(saved);
+        }
+    } catch (e) {
+        console.error('خطأ في التحميل:', e);
+    }
+    return null;
+}
+
+function getSelectedAnswers() {
+    const answers = {};
+    for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+        const selected = document.querySelector(`input[name="q${i}"]:checked`);
+        if (selected) answers[i] = selected.value;
+    }
+    return answers;
+}
+
+function restoreAnswers(answers) {
+    if (!answers) return;
+    for (const [idx, val] of Object.entries(answers)) {
+        const radio = document.querySelector(`input[name="q${idx}"][value="${val}"]`);
+        if (radio) radio.checked = true;
+    }
+}
+
+function clearProgress() {
+    const confirmMsg = currentLang === 'ar' 
+        ? '⚠️ هل أنت متأكد من مسح كل التقدم؟ ستفقد جميع إجاباتك!' 
+        : '⚠️ Are you sure you want to clear all progress? You will lose all your answers!';
+    
+    if (confirm(confirmMsg)) {
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+    }
+}
+
+function setupAnswerListeners() {
+    const examContent = document.getElementById('exam-content');
+    examContent.addEventListener('change', (e) => {
+        if (e.target.type === 'radio') {
+            saveState();
+        }
+    });
+}
+
+function setupInputListeners() {
+    ['studentName', 'studentClass', 'examDate'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('input', () => saveState(false));
+            el.addEventListener('blur', () => saveState());
+        }
+    });
+}
+
+// ==================== رسومات SVG توضيحية ====================
+const svgGraphs = {
+    like_terms: `<svg class="svg-graph" width="340" height="160" viewBox="0 0 340 160" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="5" width="330" height="150" rx="12" fill="#f0fdfa" stroke="#14b8a6" stroke-width="2"/>
+        <text x="170" y="28" text-anchor="middle" font-size="14" fill="#0f766e" font-weight="bold">🧩 الحدود المتشابهة لها نفس المتغير والأس 🧩</text>
+        <rect x="30" y="45" width="130" height="40" rx="8" fill="#ccfbf1" stroke="#14b8a6" stroke-width="2"/>
+        <text x="95" y="70" text-anchor="middle" font-size="16" fill="#0f766e" font-weight="bold">3x²</text>
+        <rect x="180" y="45" width="130" height="40" rx="8" fill="#ccfbf1" stroke="#14b8a6" stroke-width="2"/>
+        <text x="245" y="70" text-anchor="middle" font-size="16" fill="#0f766e" font-weight="bold">5x²</text>
+        <text x="170" y="115" text-anchor="middle" font-size="13" fill="#0f766e" font-weight="bold">3x² + 5x² = 8x² ✨</text>
+        <text x="170" y="140" text-anchor="middle" font-size="11" fill="#6b7280">نجمع المعاملات فقط، المتغير يبقى كما هو</text>
+    </svg>`,
+
+    add_expressions: `<svg class="svg-graph" width="340" height="170" viewBox="0 0 340 170" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="5" width="330" height="160" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+        <text x="170" y="28" text-anchor="middle" font-size="14" fill="#065f46" font-weight="bold">➕ جمع التعابير الجبرية ➕</text>
+        <rect x="30" y="45" width="130" height="35" rx="8" fill="#d1fae5" stroke="#10b981" stroke-width="2"/>
+        <text x="95" y="68" text-anchor="middle" font-size="14" fill="#065f46" font-weight="bold">2x + 3</text>
+        <rect x="180" y="45" width="130" height="35" rx="8" fill="#d1fae5" stroke="#10b981" stroke-width="2"/>
+        <text x="245" y="68" text-anchor="middle" font-size="14" fill="#065f46" font-weight="bold">4x + 5</text>
+        <text x="170" y="110" text-anchor="middle" font-size="18" fill="#059669" font-weight="bold">= 6x + 8</text>
+        <text x="170" y="140" text-anchor="middle" font-size="11" fill="#6b7280">نجمع الحدود المتشابهة: (2x+4x) + (3+5)</text>
+    </svg>`,
+
+    subtract_expressions: `<svg class="svg-graph" width="340" height="170" viewBox="0 0 340 170" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="5" width="330" height="160" rx="12" fill="#fff7ed" stroke="#f97316" stroke-width="2"/>
+        <text x="170" y="28" text-anchor="middle" font-size="14" fill="#9a3412" font-weight="bold">➖ طرح التعابير الجبرية ➖</text>
+        <rect x="30" y="45" width="130" height="35" rx="8" fill="#ffedd5" stroke="#f97316" stroke-width="2"/>
+        <text x="95" y="68" text-anchor="middle" font-size="14" fill="#9a3412" font-weight="bold">5x + 7</text>
+        <rect x="180" y="45" width="130" height="35" rx="8" fill="#ffedd5" stroke="#f97316" stroke-width="2"/>
+        <text x="245" y="68" text-anchor="middle" font-size="14" fill="#9a3412" font-weight="bold">2x + 3</text>
+        <text x="170" y="110" text-anchor="middle" font-size="18" fill="#ea580c" font-weight="bold">= 3x + 4</text>
+        <text x="170" y="140" text-anchor="middle" font-size="11" fill="#6b7280">نطرح الحدود المتشابهة: (5x-2x) + (7-3)</text>
+    </svg>`,
+
+    multiply_expressions: `<svg class="svg-graph" width="340" height="180" viewBox="0 0 340 180" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="5" width="330" height="170" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+        <text x="170" y="28" text-anchor="middle" font-size="14" fill="#92400e" font-weight="bold">✖️ ضرب حد في تعبير جبري ✖️</text>
+        <rect x="30" y="45" width="80" height="40" rx="8" fill="#fde68a" stroke="#f59e0b" stroke-width="2"/>
+        <text x="70" y="70" text-anchor="middle" font-size="16" fill="#92400e" font-weight="bold">3x</text>
+        <text x="130" y="70" font-size="18" fill="#92400e" font-weight="bold">×</text>
+        <rect x="160" y="45" width="130" height="40" rx="8" fill="#fde68a" stroke="#f59e0b" stroke-width="2"/>
+        <text x="225" y="70" text-anchor="middle" font-size="16" fill="#92400e" font-weight="bold">(x + 4)</text>
+        <text x="170" y="115" text-anchor="middle" font-size="16" fill="#b45309" font-weight="bold">= 3x·x + 3x·4</text>
+        <text x="170" y="145" text-anchor="middle" font-size="18" fill="#d97706" font-weight="bold">= 3x² + 12x</text>
+    </svg>`,
+
+    divide_expressions: `<svg class="svg-graph" width="340" height="180" viewBox="0 0 340 180" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="5" width="330" height="170" rx="12" fill="#ede9fe" stroke="#8b5cf6" stroke-width="2"/>
+        <text x="170" y="28" text-anchor="middle" font-size="14" fill="#6b21a8" font-weight="bold">➗ قسمة التعابير الجبرية ➗</text>
+        <rect x="30" y="45" width="130" height="40" rx="8" fill="#ddd6fe" stroke="#8b5cf6" stroke-width="2"/>
+        <text x="95" y="70" text-anchor="middle" font-size="14" fill="#6b21a8" font-weight="bold">6x³ + 9x²</text>
+        <text x="170" y="70" font-size="18" fill="#6b21a8" font-weight="bold">÷</text>
+        <rect x="190" y="45" width="80" height="40" rx="8" fill="#ddd6fe" stroke="#8b5cf6" stroke-width="2"/>
+        <text x="230" y="70" text-anchor="middle" font-size="14" fill="#6b21a8" font-weight="bold">3x</text>
+        <text x="170" y="115" text-anchor="middle" font-size="14" fill="#7c3aed" font-weight="bold">= 6x³/3x + 9x²/3x</text>
+        <text x="170" y="145" text-anchor="middle" font-size="18" fill="#8b5cf6" font-weight="bold">= 2x² + 3x</text>
+    </svg>`,
+
+    negative_distribution: `<svg class="svg-graph" width="340" height="150" viewBox="0 0 340 150" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="5" width="330" height="140" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2"/>
+        <text x="170" y="28" text-anchor="middle" font-size="14" fill="#991b1b" font-weight="bold">⚠️ توزيع الإشارة السالبة ⚠️</text>
+        <text x="170" y="65" text-anchor="middle" font-size="16" fill="#991b1b" font-weight="bold">-(2x - 5) = -2x + 5</text>
+        <text x="170" y="95" text-anchor="middle" font-size="12" fill="#6b7280">الإشارة السالبة توزع على جميع الحدود داخل القوس</text>
+        <text x="170" y="120" text-anchor="middle" font-size="12" fill="#991b1b" font-weight="bold">+ تصبح - ، و - تصبح +</text>
+    </svg>`
+};
+
+const originalExamData = {
+    sections: [
+        {
+            id: 'sec1',
+            title: { ar: '🧩 الجزء الأول: المفاهيم الأساسية', en: '🧩 Part 1: Basic Concepts' },
+            questions: [
+                {
+                    q: { ar: 'أي مما يلي يعتبر تعبيراً جبرياً؟', en: 'Which of the following is an algebraic expression?' },
+                    svg: svgGraphs.like_terms,
+                    options: [
+                        { ar: '<span class="math-display">3x + 5</span>', en: '<span class="math-display">3x + 5</span>' },
+                        { ar: '<span class="math-display">= 10</span>', en: '<span class="math-display">= 10</span>' },
+                        { ar: '<span class="math-display">+ - ×</span>', en: '<span class="math-display">+ - ×</span>' },
+                        { ar: '<span class="math-display">x = y</span>', en: '<span class="math-display">x = y</span>' }
+                    ],
+                    correct: 0,
+                    answer: { ar: 'التعبير الجبري يتكون من أعداد ومتغيرات وعمليات حسابية دون علامة يساوي', en: 'An algebraic expression consists of numbers, variables, and operations without an equals sign' }
+                },
+                {
+                    q: { ar: 'ما معامل <span class="math-display">x²</span> في التعبير <span class="math-display">7x² + 3x - 4</span>؟', en: 'What is the coefficient of <span class="math-display">x²</span> in <span class="math-display">7x² + 3x - 4</span>?' },
+                    options: [
+                        { ar: '<span class="math-display">7</span>', en: '<span class="math-display">7</span>' },
+                        { ar: '<span class="math-display">3</span>', en: '<span class="math-display">3</span>' },
+                        { ar: '<span class="math-display">-4</span>', en: '<span class="math-display">-4</span>' },
+                        { ar: '<span class="math-display">x²</span>', en: '<span class="math-display">x²</span>' }
+                    ],
+                    correct: 0,
+                    answer: { ar: 'المعامل هو العدد المضروب في المتغير، إذن معامل x² هو 7', en: 'The coefficient is the number multiplied by the variable, so coefficient of x² is 7' }
+                },
+                {
+                    q: { ar: 'أي من الحدود التالية متشابهة؟', en: 'Which terms are like terms?' },
+                    options: [
+                        { ar: '<span class="math-display">3x²</span> و <span class="math-display">5x²</span>', en: '<span class="math-display">3x²</span> and <span class="math-display">5x²</span>' },
+                        { ar: '<span class="math-display">3x²</span> و <span class="math-display">5x³</span>', en: '<span class="math-display">3x²</span> and <span class="math-display">5x³</span>' },
+                        { ar: '<span class="math-display">3x²</span> و <span class="math-display">5y²</span>', en: '<span class="math-display">3x²</span> and <span class="math-display">5y²</span>' },
+                        { ar: '<span class="math-display">3x</span> و <span class="math-display">5y</span>', en: '<span class="math-display">3x</span> and <span class="math-display">5y</span>' }
+                    ],
+                    correct: 0,
+                    answer: { ar: 'الحدود المتشابهة لها نفس المتغير ونفس الأس: 3x² و 5x² كلاهما x²', en: 'Like terms have same variable and same exponent: 3x² and 5x² both have x²' }
+                },
+                {
+                    q: { ar: 'كم عدد الحدود في التعبير <span class="math-display">4x² - 3x + 7x³ - 1</span>؟', en: 'How many terms in <span class="math-display">4x² - 3x + 7x³ - 1</span>?' },
+                    options: [
+                        { ar: '<span class="math-display">4</span> حدود', en: '<span class="math-display">4</span> terms' },
+                        { ar: '<span class="math-display">3</span> حدود', en: '<span class="math-display">3</span> terms' },
+                        { ar: '<span class="math-display">2</span> حد', en: '<span class="math-display">2</span> terms' },
+                        { ar: '<span class="math-display">5</span> حدود', en: '<span class="math-display">5</span> terms' }
+                    ],
+                    correct: 0,
+                    answer: { ar: 'الحدود هي: 4x²، -3x، 7x³، -1 ⟹ 4 حدود', en: 'Terms are: 4x², -3x, 7x³, -1 ⟹ 4 terms' }
+                }
+            ]
+        },
+        {
+            id: 'sec2',
+            title: { ar: '➕ الجزء الثاني: جمع التعابير الجبرية', en: '➕ Part 2: Adding Algebraic Expressions' },
+            questions: [
+                {
+                    q: { ar: 'اجمع: <span class="math-display">(2x + 3) + (4x + 5)</span>', en: 'Add: <span class="math-display">(2x + 3) + (4x + 5)</span>' },
+                    svg: svgGraphs.add_expressions,
+                    options: [
+                        { ar: '<span class="math-display">6x + 8</span>', en: '<span class="math-display">6x + 8</span>' },
+                        { ar: '<span class="math-display">6x + 15</span>', en: '<span class="math-display">6x + 15</span>' },
+                        { ar: '<span class="math-display">8x + 8</span>', en: '<span class="math-display">8x + 8</span>' },
+                        { ar: '<span class="math-display">6x² + 8</span>', en: '<span class="math-display">6x² + 8</span>' }
+                    ],
+                    correct: 0,
+                    answer: { ar: 'نجمع الحدود المتشابهة: (2x+4x) + (3+5) = 6x + 8', en: 'Add like terms: (2x+4x) + (3+5) = 6x + 8' }
+                },
+                {
+                    q: { ar: 'اجمع: <span class="math-display">(3x² + 2x) + (5x² - 7x)</span>', en: 'Add: <span class="math-display">(3x² + 2x) + (5x² - 7x)</span>' },
+                    options: [
+                        { ar: '<span class="math-display">8x² - 5x</span>', en: '<span class="math-display">8x² - 5x</span>' },
+                        { ar: '<span class="math-display">8x² + 5x</span>', en: '<span class="math-display">8x² + 5x</span>' },
+                        { ar: '<span class="math-display">7x² - 5x</span>', en: '<span class="math-display">7x² - 5x</span>' },
+                        { ar: '<span class="math-display">8x² - 5x²</span>', en: '<span class="math-display">8x² - 5x²</span>' }
+                    ],
+                    correct: 0,
+                    answer: { ar: '(3x²+5x²) + (2x-7x) = 8x² - 5x', en: '(3x²+5x²) + (2x-7x) = 8x² - 5x' }
+                },
+                {
+                    q: { ar: 'اجمع: <span class="math-display">(4a + 3b) + (2a - 5b)</span>', en: 'Add: <span class="math-display">(4a + 3b) + (2a - 5b)</span>' },
+                    options: [
+                        { ar: '<span class="math-display">6a - 2b</span>', en: '<span class="math-display">6a - 2b</span>' },
+                        { ar: '<span class="math-display">6a + 8b</span>', en: '<span class="math-display">6a + 8b</span>' },
+                        { ar: '<span class="math-display">6a - 8b</span>', en: '<span class="math-display">6a - 8b</span>' },
+                        { ar: '<span class="math-display">2a - 2b</span>', en: '<span class="math-display">2a - 2b</span>' }
+                    ],
+                    correct: 0,
+                    answer: { ar: '(4a+2a) + (3b-5b) = 6a - 2b', en: '(4a+2a) + (3b-5b) = 6a - 2b' }
+                },
+                {
+                    q: { ar: 'اجمع: <span class="math-display">(x² + 2x + 1) + (3x² - x + 4)</span>', en: 'Add: <span class="math-display">(x² + 2x + 1) + (3x² - x + 4)</span>' },
+                    options: [
+                        { ar: '<span class="math-display">4x² + x + 5</span>', en: '<span class="math-display">4x² + x + 5</span>' },
+                        { ar: '<span class="math-display">4x² + 3x + 5</span>', en: '<span class="math-display">4x² + 3x + 5</span>' },
+                        { ar: '<span class="math-display">4x² + x + 3</span>', en: '<span class="math-display">4x² + x + 3</span>' },
+                        { ar: '<span class="math-display">3x² + x + 5</span>', en: '<span class="math-display">3x² + x + 5</span>' }
+                    ],
+                    correct: 0,
+                    answer: { ar: '(x²+3x²) + (2x-x) + (1+4) = 4x² + x + 5', en: '(x²+3x²) + (2x-x) + (1+4) = 4x² + x + 5' }
+                }
+            ]
+        },
+        {
+            id: 'sec3',
+            title: { ar: '➖ الجزء الثالث: طرح التعابير الجبرية', en: '➖ Part 3: Subtracting Algebraic Expressions' },
+            questions: [
+                {
+                    q: { ar: 'اطرح: <span class="math-display">(5x + 7) - (2x + 3)</span>', en: 'Subtract: <span class="math-display">(5x + 7) - (2x + 3)</span>' },
+                    svg: svgGraphs.subtract_expressions,
+                    options: [
+                        { ar: '<span class="math-display">3x + 4</span>', en: '<span class="math-display">3x + 4</span>' },
+                        { ar: '<span class="math-display">3x + 10</span>', en: '<span class="math-display">3x + 10</span>' },
+                        { ar: '<span class="math-display">7x + 4</span>', en: '<span class="math-display">7x + 4</span>' },
+                        { ar: '<span class="math-display">3x - 4</span>', en: '<span class="math-display">3x - 4</span>' }
+                    ],
+                    correct: 0,
+                    answer: { ar: '(5x-2x) + (7-3) = 3x + 4', en: '(5x-2x) + (7-3) = 3x + 4' }
+                },
+                {
+                    q: { ar: 'اطرح: <span class="math-display">(4x² + 6x) - (x² + 2x)</span>', en: 'Subtract: <span class="math-display">(4x² + 6x) - (x² + 2x)</span>' },
+                    options: [
+                        { ar: '<span class="math-display">3x² + 4x</span>', en: '<span class="math-display">3x² + 4x</span>' },
+                        { ar: '<span class="math-display">5x² + 8x</span>', en: '<span class="math-display">5x² + 8x</span>' },
+                        { ar: '<span class="math-display">3x² + 8x</span>', en: '<span class="math-display">3x² + 8x</span>' },
+                        { ar: '<span class="math-display">4x² + 4x</span>', en: '<span class="math-display">4x² + 4x</span>' }
+                    ],
+                    correct: 0,
+                    answer: { ar: '(4x²-x²) + (6x-2x) = 3x² + 4x', en: '(4x²-x²) + (6x-2x) = 3x² + 4x' }
+                },
+                {
+                    q: { ar: 'بسّط: <span class="math-display">-(2x - 5)</span>', en: 'Simplify: <span class="math-display">-(2x - 5)</span>' },
+                    svg: svgGraphs.negative_distribution,
+                    options: [
+                        { ar: '<span class="math-display">-2x + 5</span>', en: '<span class="math-display">-2x + 5</span>' },
+                        { ar: '<span class="math-display">-2x - 5</span>', en: '<span class="math-display">-2x - 5</span>' },
+                        { ar: '<span class="math-display">2x + 5</span>', en: '<span class="math-display">2x + 5</span>' },
+                        { ar: '<span class="math-display">-2x + 3</span>', en: '<span class="math-display">-2x + 3</span>' }
+                    ],
+                    correct: 0,
+                    answer: { ar: 'الإشارة السالبة توزع على جميع الحدود: -2x + 5 (لاحظ تغير إشارة -5 إلى +5)', en: 'Distribute negative: -2x + 5 (note -5 becomes +5)' }
+                },
+                {
+                    q: { ar: 'اطرح: <span class="math-display">(7a + 2b) - (3a - 6b)</span>', en: 'Subtract: <span class="math-display">(7a + 2b) - (3a - 6b)</span>' },
+                    options: [
+                        { ar: '<span class="math-display">4a + 8b</span>', en: '<span class="math-display">4a + 8b</span>' },
+                        { ar: '<span class="math-display">4a - 4b</span>', en: '<span class="math-display">4a - 4b</span>' },
+                        { ar: '<span class="math-display">4a + 4b</span>', en: '<span class="math-display">4a + 4b</span>' },
+                        { ar: '<span class="math-display">10a + 8b</span>', en: '<span class="math-display">10a + 8b</span>' }
+                    ],
+                    correct: 0,
+                    answer: { ar: '(7a-3a) + (2b-(-6b)) = 4a + 2b + 6b = 4a + 8b', en: '(7a-3a) + (2b-(-6b)) = 4a + 2b + 6b = 4a + 8b' }
+                }
+            ]
+        },
+        {
+            id: 'sec4',
+            title: { ar: '✖️ الجزء الرابع: ضرب التعابير الجبرية', en: '✖️ Part 4: Multiplying Algebraic Expressions' },
+            questions: [
+                {
+                    q: { ar: 'بسّط: <span class="math-display">3x × 4x</span>', en: 'Simplify: <span class="math-display">3x × 4x</span>' },
+                    options: [
+                        { ar: '<span class="math-display">12x²</span>', en: '<span class="math-display">12x²</span>' },
+                        { ar: '<span class="math-display">12x</span>', en: '<span class="math-display">12x</span>' },
+                        { ar: '<span class="math-display">7x</span>', en: '<span class="math-display">7x</span>' },
+                        { ar: '<span class="math-display">8x²</span>', en: '<span class="math-display">8x²</span>' }
+                    ],
+                    correct: 0,
+                    answer: { ar: 'نضرب المعاملات: 3×4=12، ونضرب المتغيرات: x×x=x² ⟹ 12x²', en: 'Multiply coefficients: 3×4=12, multiply variables: x×x=x² ⟹ 12x²' }
+                },
+                {
+                    q: { ar: 'بسّط: <span class="math-display">2x(3x + 4)</span>', en: 'Simplify: <span class="math-display">2x(3x + 4)</span>' },
+                    svg: svgGraphs.multiply_expressions,
+                    options: [
+                        { ar: '<span class="math-display">6x² + 8x</span>', en: '<span class="math-display">6x² + 8x</span>' },
+                        { ar: '<span class="math-display">6x² + 4</span>', en: '<span class="math-display">6x² + 4</span>' },
+                        { ar: '<span class="math-display">6x + 8x</span>', en: '<span class="math-display">6x + 8x</span>' },
+                        { ar: '<span class="math-display">2x² + 8x</span>', en: '<span class="math-display">2x² + 8x</span>' }
+                    ],
+                    correct: 0,
+                    answer: { ar: 'نوزع 2x: 2x·3x + 2x·4 = 6x² + 8x', en: 'Distribute 2x: 2x·3x + 2x·4 = 6x² + 8x' }
+                },
+                {
+                    q: { ar: 'بسّط: <span class="math-display">(x + 3)(x + 2)</span>', en: 'Simplify: <span class="math-display">(x + 3)(x + 2)</span>' },
+                    options: [
+                        { ar: '<span class="math-display">x² + 5x + 6</span>', en: '<span class="math-display">x² + 5x + 6</span>' },
+                        { ar: '<span class="math-display">x² + 6x + 6</span>', en: '<span class="math-display">x² + 6x + 6</span>' },
+                        { ar: '<span class="math-display">x² + 5x + 5</span>', en: '<span class="math-display">x² + 5x + 5</span>' },
+                        { ar: '<span class="math-display">x² + 3x + 2</span>', en: '<span class="math-display">x² + 3x + 2</span>' }
+                    ],
+                    correct: 0,
+                    answer: { ar: 'x·x + x·2 + 3·x + 3·2 = x² + 2x + 3x + 6 = x² + 5x + 6', en: 'x·x + x·2 + 3·x + 3·2 = x² + 2x + 3x + 6 = x² + 5x + 6' }
+                },
+                {
+                    q: { ar: 'بسّط: <span class="math-display">(x + 4)(x - 4)</span>', en: 'Simplify: <span class="math-display">(x + 4)(x - 4)</span>' },
+                    options: [
+                        { ar: '<span class="math-display">x² - 16</span>', en: '<span class="math-display">x² - 16</span>' },
+                        { ar: '<span class="math-display">x² + 16</span>', en: '<span class="math-display">x² + 16</span>' },
+                        { ar: '<span class="math-display">x² - 8x + 16</span>', en: '<span class="math-display">x² - 8x + 16</span>' },
+                        { ar: '<span class="math-display">x² + 8x - 16</span>', en: '<span class="math-display">x² + 8x - 16</span>' }
+                    ],
+                    correct: 0,
+                    answer: { ar: 'فرق مربعين: (a+b)(a-b) = a² - b² ⟹ x² - 16', en: 'Difference of squares: (a+b)(a-b) = a² - b² ⟹ x² - 16' }
+                }
+            ]
+        },
+        {
+            id: 'sec5',
+            title: { ar: '➗ الجزء الخامس: قسمة التعابير الجبرية', en: '➗ Part 5: Dividing Algebraic Expressions' },
+            questions: [
+                {
+                    q: { ar: 'بسّط: <span class="math-display">12x³ ÷ 4x</span>', en: 'Simplify: <span class="math-display">12x³ ÷ 4x</span>' },
+                    options: [
+                        { ar: '<span class="math-display">3x²</span>', en: '<span class="math-display">3x²</span>' },
+                        { ar: '<span class="math-display">3x³</span>', en: '<span class="math-display">3x³</span>' },
+                        { ar: '<span class="math-display">8x²</span>', en: '<span class="math-display">8x²</span>' },
+                        { ar: '<span class="math-display">3x⁴</span>', en: '<span class="math-display">3x⁴</span>' }
+                    ],
+                    correct: 0,
+                    answer: { ar: '12÷4=3، و x³÷x=x² ⟹ 3x²', en: '12÷4=3, and x³÷x=x² ⟹ 3x²' }
+                },
+                {
+                    q: { ar: 'بسّط: <span class="math-display">(6x² + 9x) ÷ 3x</span>', en: 'Simplify: <span class="math-display">(6x² + 9x) ÷ 3x</span>' },
+                    svg: svgGraphs.divide_expressions,
+                    options: [
+                        { ar: '<span class="math-display">2x + 3</span>', en: '<span class="math-display">2x + 3</span>' },
+                        { ar: '<span class="math-display">2x + 9</span>', en: '<span class="math-display">2x + 9</span>' },
+                        { ar: '<span class="math-display">6x + 3</span>', en: '<span class="math-display">6x + 3</span>' },
+                        { ar: '<span class="math-display">2x² + 3x</span>', en: '<span class="math-display">2x² + 3x</span>' }
+                    ],
+                    correct: 0,
+                    answer: { ar: 'نقسم كل حد: 6x²/3x + 9x/3x = 2x + 3', en: 'Divide each term: 6x²/3x + 9x/3x = 2x + 3' }
+                },
+                {
+                    q: { ar: 'بسّط: <span class="math-display">(10a³b²) ÷ (5ab)</span>', en: 'Simplify: <span class="math-display">(10a³b²) ÷ (5ab)</span>' },
+                    options: [
+                        { ar: '<span class="math-display">2a²b</span>', en: '<span class="math-display">2a²b</span>' },
+                        { ar: '<span class="math-display">2a²b²</span>', en: '<span class="math-display">2a²b²</span>' },
+                        { ar: '<span class="math-display">2a³b</span>', en: '<span class="math-display">2a³b</span>' },
+                        { ar: '<span class="math-display">5a²b</span>', en: '<span class="math-display">5a²b</span>' }
+                    ],
+                    correct: 0,
+                    answer: { ar: '10÷5=2، a³÷a=a²، b²÷b=b ⟹ 2a²b', en: '10÷5=2, a³÷a=a², b²÷b=b ⟹ 2a²b' }
+                },
+                {
+                    q: { ar: 'بسّط: <span class="math-display">(x² - 9) ÷ (x - 3)</span>', en: 'Simplify: <span class="math-display">(x² - 9) ÷ (x - 3)</span>' },
+                    options: [
+                        { ar: '<span class="math-display">x + 3</span>', en: '<span class="math-display">x + 3</span>' },
+                        { ar: '<span class="math-display">x - 3</span>', en: '<span class="math-display">x - 3</span>' },
+                        { ar: '<span class="math-display">x + 9</span>', en: '<span class="math-display">x + 9</span>' },
+                        { ar: '<span class="math-display">x² - 3</span>', en: '<span class="math-display">x² - 3</span>' }
+                    ],
+                    correct: 0,
+                    answer: { ar: 'x²-9 = (x-3)(x+3)، ثم نقسم على (x-3) ⟹ x+3', en: 'x²-9 = (x-3)(x+3), then divide by (x-3) ⟹ x+3' }
+                }
+            ]
+        }
+    ]
+};
+
+function shuffleArray(array) {
+    const arr = [...array];
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
+let examData;
+let correctAnswersMap = {};
+let currentLang = 'ar';
+let timeRemaining = TOTAL_TIME;
+let timerInterval;
+
+function prepareShuffledExam() {
+    rng = mulberry32(currentSeed);
+    
+    examData = JSON.parse(JSON.stringify(originalExamData));
+    correctAnswersMap = {};
+    let globalIdx = 0;
+    
+    examData.sections.forEach((section) => {
+        section.questions = shuffleArray(section.questions);
+        
+        section.questions.forEach((q) => {
+            const optionsWithCorrect = q.options.map((opt, idx) => ({
+                option: opt,
+                isCorrect: idx === q.correct
+            }));
+            
+            const shuffledOptions = shuffleArray(optionsWithCorrect);
+            q.options = shuffledOptions.map(o => o.option);
+            
+            const newCorrectIndex = shuffledOptions.findIndex(o => o.isCorrect);
+            q.correct = newCorrectIndex;
+            
+            correctAnswersMap[globalIdx] = String.fromCharCode(97 + newCorrectIndex);
+            globalIdx++;
+        });
+    });
+    
+    console.log('✅ تم خلط الأسئلة والخيارات بنجاح');
+}
+
+function reshuffleExam() {
+    const confirmMsg = currentLang === 'ar' 
+        ? '🔄 سيتم إنشاء أسئلة جديدة ومسح إجاباتك الحالية. هل أنت متأكد؟' 
+        : '🔄 New questions will be generated and your current answers will be cleared. Are you sure?';
+    
+    if (confirm(confirmMsg)) {
+        currentSeed = Date.now();
+        timeRemaining = TOTAL_TIME;
+        answersVisible = false;
+        
+        prepareShuffledExam();
+        renderExam();
+        
+        saveState();
+        
+        alert(currentLang === 'ar' 
+            ? '🎲 تم تغيير الأسئلة! حظاً موفقاً! 🍀' 
+            : '🎲 Questions changed! Good luck! 🍀');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+}
+
+function setLanguage(lang) {
+    currentLang = lang;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    
+    document.getElementById('btn-ar').classList.toggle('active', lang === 'ar');
+    document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+    
+    document.body.classList.toggle('en-mode', lang === 'en');
+    
+    document.querySelectorAll('[data-ar][data-en]').forEach(el => {
+        const arContent = el.getAttribute('data-ar');
+        const enContent = el.getAttribute('data-en');
+        if (arContent && enContent) {
+            el.innerHTML = lang === 'ar' ? arContent : enContent;
+        }
+    });
+    
+    renderExam();
+    saveState(false);
+}
+
+function renderExam() {
+    const container = document.getElementById('exam-content');
+    const labels = {
+        ar: { option: ['أ', 'ب', 'ج', 'د'], answer: '✅ الإجابة:' },
+        en: { option: ['A', 'B', 'C', 'D'], answer: '✅ Answer:' }
+    };
+    const lbl = labels[currentLang];
+    const isRTL = currentLang === 'ar';
+    
+    let html = '';
+    let globalIdx = 0;
+    
+    examData.sections.forEach((section) => {
+        html += `
+        <section class="bg-white p-6 rounded-2xl shadow-lg border-2 border-teal-100">
+            <h2 class="text-xl font-bold mb-4 text-teal-700">${section.title[currentLang]}</h2>
+            <ol class="space-y-4 text-sm">`;
+            
+        section.questions.forEach((q) => {
+            const borderSide = isRTL ? 'border-r-4 pr-4' : 'border-l-4 pl-4';
+            html += `
+                <li class="${borderSide} border-teal-400 py-2" id="q-${globalIdx}">
+                    <strong>${globalIdx + 1}.</strong> ${q.q[currentLang]}<br>`;
+            
+            if (q.svg) {
+                html += `<div class="graph-container">${q.svg}</div>`;
+            }
+                    
+            q.options.forEach((opt, oIdx) => {
+                const radioSide = isRTL ? 'mr-4 ml-2' : 'ml-4 mr-2';
+                html += `
+                    <label class="cursor-pointer block mt-1 ${isRTL ? 'mr-4' : 'ml-4'} hover:bg-teal-50 rounded-lg p-1 transition">
+                        <input type="radio" name="q${globalIdx}" value="${String.fromCharCode(97 + oIdx)}" class="${radioSide}"> 
+                        ${lbl.option[oIdx]}) ${opt[currentLang]}
+                    </label>`;
+            });
+            
+            html += `
+                    <div class="answer-box text-green-700 mt-2 font-medium ${answersVisible ? '' : 'hidden'} bg-green-50 rounded-lg p-2">
+                        ${lbl.answer} ${lbl.option[q.correct]}) ${q.options[q.correct][currentLang]} — ${q.answer[currentLang]}
+                    </div>
+                </li>`;
+            globalIdx++;
+        });
+        
+        html += `
+            </ol>
+        </section>`;
+    });
+    
+    container.innerHTML = html;
+}
+
+function startTimer() {
+    document.getElementById('timer-container').style.display = 'block';
+    updateTimerDisplay();
+    
+    timerInterval = setInterval(() => {
+        timeRemaining--;
+        updateTimerDisplay();
+        
+        if (timeRemaining % 5 === 0) {
+            saveState(false);
+        }
+        
+        if (timeRemaining <= 300) {
+            document.getElementById('timer').classList.add('timer-warning');
+        }
+        if (timeRemaining <= 0) {
+            clearInterval(timerInterval);
+            alert(currentLang === 'ar' ? "⏰ انتهى الوقت! سأصحح إجاباتك الآن." : "⏰ Time's up! Let me grade your answers.");
+            gradeExam();
+        }
+    }, 1000);
+}
+
+function updateTimerDisplay() {
+    const minutes = Math.floor(timeRemaining / 60);
+    const seconds = timeRemaining % 60;
+    document.getElementById('timer').textContent = `${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`;
+}
+
+function toggleAnswers() {
+    answersVisible = !answersVisible;
+    document.querySelectorAll('.answer-box').forEach(el => {
+        if (answersVisible) {
+            el.classList.remove('hidden');
+        } else {
+            el.classList.add('hidden');
+        }
+    });
+    saveState(false);
+}
+
+function gradeExam() {
+    let correctCount = 0;
+    let sec1 = 0, sec2 = 0, sec3 = 0, sec4 = 0, sec5 = 0;
+    
+    for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+        const selected = document.querySelector(`input[name="q${i}"]:checked`);
+        const li = document.getElementById(`q-${i}`);
+        const correctAnswer = correctAnswersMap[i];
+        
+        if (li) {
+            const isCorrect = selected && selected.value === correctAnswer;
+            
+            if (isCorrect) {
+                correctCount++;
+                li.classList.add('correct');
+                li.classList.remove('incorrect');
+                
+                if (i < 4) sec1++;
+                else if (i < 8) sec2++;
+                else if (i < 12) sec3++;
+                else if (i < 16) sec4++;
+                else sec5++;
+            } else {
+                li.classList.add('incorrect');
+                li.classList.remove('correct');
+            }
+        }
+    }
+
+    const score = (correctCount / TOTAL_QUESTIONS) * 100;
+    const successRate = Math.round(score);
+    
+    document.getElementById('res-total').textContent = `${Math.round(score)} / 100`;
+    document.getElementById('res-name').textContent = document.getElementById('studentName').value || (currentLang === 'ar' ? 'طالب' : 'Student');
+    document.getElementById('res-date').textContent = new Date().toLocaleDateString(currentLang === 'ar' ? 'ar-AE' : 'en-US');
+    
+    document.getElementById('sec1-score').textContent = `${sec1}/4`;
+    document.getElementById('sec2-score').textContent = `${sec2}/4`;
+    document.getElementById('sec3-score').textContent = `${sec3}/4`;
+    document.getElementById('sec4-score').textContent = `${sec4}/4`;
+    document.getElementById('sec5-score').textContent = `${sec5}/4`;
+    
+    const badge = document.getElementById('success-badge');
+    const percent = document.getElementById('success-percent');
+    percent.textContent = `${successRate}%`;
+    
+    if (currentLang === 'ar') {
+        if (successRate >= 90) { badge.textContent = '🌟 ممتاز جداً! 🌟'; badge.className = 'success-badge grade-excellent'; }
+        else if (successRate >= 75) { badge.textContent = '👏 ممتاز! 👏'; badge.className = 'success-badge grade-good'; }
+        else if (successRate >= 50) { badge.textContent = '👍 جيد'; badge.className = 'success-badge grade-pass'; }
+        else { badge.textContent = '💪 حاول مرة أخرى'; badge.className = 'success-badge grade-fail'; }
+    } else {
+        if (successRate >= 90) { badge.textContent = '🌟 Outstanding! 🌟'; badge.className = 'success-badge grade-excellent'; }
+        else if (successRate >= 75) { badge.textContent = '👏 Excellent! 👏'; badge.className = 'success-badge grade-good'; }
+        else if (successRate >= 50) { badge.textContent = '👍 Good'; badge.className = 'success-badge grade-pass'; }
+        else { badge.textContent = '💪 Try Again'; badge.className = 'success-badge grade-fail'; }
+    }
+    
+    document.getElementById('results-panel').classList.remove('hidden');
+    document.getElementById('results-panel').scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('sendEmailBtn').classList.remove('hidden');
+    
+    if (timerInterval) {
+        clearInterval(timerInterval);
+    }
+}
+
+// ==================== 📧 إرسال النتيجة مع تفاصيل الأسئلة الكاملة ====================
+function sendResultsToEmail() {
+    const btn = document.getElementById('sendEmailBtn');
+    const status = document.getElementById('emailStatus');
+    btn.disabled = true;
+    btn.textContent = currentLang === 'ar' ? '⏳ جاري الإرسال...' : '📤 Sending...';
+
+    const name = document.getElementById('studentName').value || 'N/A';
+    const studentClass = document.getElementById('studentClass').value || 'N/A';
+    const date = document.getElementById('examDate').value || new Date().toLocaleDateString();
+    const score = document.getElementById('res-total').textContent;
+    const successRate = document.getElementById('success-percent').textContent;
+    const badge = document.getElementById('success-badge').textContent;
+
+    const sectionNames = {
+        ar: ['المفاهيم الأساسية', 'جمع التعابير الجبرية', 'طرح التعابير الجبرية', 'ضرب التعابير الجبرية', 'قسمة التعابير الجبرية'],
+        en: ['Basic Concepts', 'Adding Expressions', 'Subtracting Expressions', 'Multiplying Expressions', 'Dividing Expressions']
+    };
+    const currentSectionNames = sectionNames[currentLang];
+
+    // ==================== بناء جدول الأسئلة الكامل ====================
+    let questionsHTML = '';
+    let globalIdx = 0;
+    
+    examData.sections.forEach((section, sectionIdx) => {
+        // عنوان القسم
+        questionsHTML += `
+            <tr style="background: linear-gradient(135deg, #0d9488, #06b6d4); color: white;">
+                <td colspan="5" style="padding: 12px; font-weight: bold; font-size: 14px;">
+                    📌 ${currentLang === 'ar' ? 'القسم' : 'Section'} ${sectionIdx + 1}: ${section.title[currentLang]}
+                </td>
+            </tr>
+        `;
+        
+        section.questions.forEach((q) => {
+            const selected = document.querySelector(`input[name="q${globalIdx}"]:checked`);
+            const selectedValue = selected ? selected.value : null;
+            const correctValue = correctAnswersMap[globalIdx];
+            const isCorrect = selectedValue === correctValue;
+            
+            // الحصول على نص إجابة الطالب
+            let studentAnswerText = currentLang === 'ar' ? '❌ لم يجب' : '❌ No answer';
+            let studentAnswerColor = '#dc2626';
+            
+            if (selectedValue) {
+                const selectedIndex = selectedValue.charCodeAt(0) - 97;
+                studentAnswerText = q.options[selectedIndex][currentLang];
+                studentAnswerColor = isCorrect ? '#059669' : '#dc2626';
+            }
+            
+            // نص الإجابة الصحيحة
+            const correctAnswerText = q.options[q.correct][currentLang];
+            
+            const rowBg = isCorrect ? '#f0fdf4' : '#fef2f2';
+            const borderLeft = isCorrect ? '4px solid #10b981' : '4px solid #ef4444';
+            
+            questionsHTML += `
+                <tr style="background: ${rowBg}; border-right: ${borderLeft};">
+                    <td style="padding: 10px; border: 1px solid #e5e7eb; text-align: center; font-weight: bold; vertical-align: top; width: 35px;">
+                        ${globalIdx + 1}
+                    </td>
+                    <td style="padding: 10px; border: 1px solid #e5e7eb; vertical-align: top; width: 35%;">
+                        <strong style="color: #115e59;">${currentLang === 'ar' ? '❓ السؤال:' : '❓ Question:'}</strong><br>
+                        <span style="color: #374151; font-size: 13px;">${q.q[currentLang]}</span>
+                    </td>
+                    <td style="padding: 10px; border: 1px solid #e5e7eb; vertical-align: top; width: 22%;">
+                        <strong style="color: ${studentAnswerColor};">${currentLang === 'ar' ? '✍️ إجابة الطالب:' : '✍️ Student Answer:'}</strong><br>
+                        <span style="color: ${studentAnswerColor}; font-size: 13px;">${studentAnswerText}</span>
+                    </td>
+                    <td style="padding: 10px; border: 1px solid #e5e7eb; vertical-align: top; width: 22%;">
+                        <strong style="color: #059669;">${currentLang === 'ar' ? '✅ الإجابة الصحيحة:' : '✅ Correct Answer:'}</strong><br>
+                        <span style="color: #059669; font-size: 13px;">${correctAnswerText}</span>
+                    </td>
+                    <td style="padding: 10px; border: 1px solid #e5e7eb; text-align: center; vertical-align: middle; width: 60px;">
+                        ${isCorrect 
+                            ? '<span style="font-size: 24px;">✅</span><br><span style="color: #059669; font-weight: bold; font-size: 11px;">' + (currentLang === 'ar' ? 'صحيح' : 'Correct') + '</span>' 
+                            : '<span style="font-size: 24px;">❌</span><br><span style="color: #dc2626; font-weight: bold; font-size: 11px;">' + (currentLang === 'ar' ? 'خطأ' : 'Wrong') + '</span>'}
+                    </td>
+                </tr>
+            `;
+            
+            globalIdx++;
+        });
+    });
+
+    let answersHTML = `
+        <div style="font-family: 'Segoe UI', Tahoma, Arial, sans-serif; direction: ${currentLang === 'ar' ? 'rtl' : 'ltr'};">
+            <div style="background: linear-gradient(135deg, #0d9488, #06b6d4); color: white; padding: 20px; border-radius: 10px 10px 0 0; text-align: center;">
+                <h2 style="margin: 0; font-size: 22px;">✏️ ${currentLang === 'ar' ? 'نتيجة امتحان التعابير الجبرية' : 'Algebraic Expressions Exam Result'}</h2>
+                <p style="margin: 5px 0 0 0; opacity: 0.9;">${currentLang === 'ar' ? 'تأسيس التعابير الجبرية' : 'Algebraic Expressions Foundation'}</p>
+                <p style="margin: 5px 0 0 0; font-size: 12px; opacity: 0.8;">🎲 ${currentLang === 'ar' ? 'أسئلة عشوائية - تفاصيل كاملة' : 'Random Questions - Full Details'}</p>
+            </div>
+            
+            <div style="background: #f0fdfa; padding: 15px; border: 1px solid #99f6e4;">
+                <table style="width: 100%; border-collapse: collapse;">
+                    <tr>
+                        <td style="padding: 8px; font-weight: bold; color: #115e59;">${currentLang === 'ar' ? '😊 الاسم:' : '😊 Name:'}</td>
+                        <td style="padding: 8px;">${name}</td>
+                        <td style="padding: 8px; font-weight: bold; color: #115e59;">${currentLang === 'ar' ? '🏫 الشعبة:' : '🏫 Class:'}</td>
+                        <td style="padding: 8px;">${studentClass}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 8px; font-weight: bold; color: #115e59;">${currentLang === 'ar' ? '📅 التاريخ:' : '📅 Date:'}</td>
+                        <td style="padding: 8px;">${date}</td>
+                        <td style="padding: 8px; font-weight: bold; color: #115e59;">${currentLang === 'ar' ? '🏆 التقدير:' : '🏆 Grade:'}</td>
+                        <td style="padding: 8px;">${badge}</td>
+                    </tr>
+                </table>
+            </div>
+
+            <div style="background: white; padding: 20px; text-align: center; border-bottom: 2px solid #e5e7eb;">
+                <div style="display: inline-block; margin: 0 15px;">
+                    <div style="font-size: 32px; font-weight: bold; color: #0d9488;">${score}</div>
+                    <div style="color: #6b7280; font-size: 13px;">${currentLang === 'ar' ? 'الدرجة الكلية' : 'Total Score'}</div>
+                </div>
+                <div style="display: inline-block; margin: 0 15px;">
+                    <div style="font-size: 32px; font-weight: bold; color: #10b981;">${successRate}%</div>
+                    <div style="color: #6b7280; font-size: 13px;">${currentLang === 'ar' ? 'نسبة النجاح' : 'Success Rate'}</div>
+                </div>
+            </div>
+
+            <h3 style="background: #f3f4f6; padding: 12px; margin: 0; color: #1f2937; border-bottom: 2px solid #d1d5db;">
+                📝 ${currentLang === 'ar' ? 'تفاصيل الأسئلة والإجابات الكاملة' : 'Full Questions & Answers Details'}
+            </h3>
+            <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                <thead>
+                    <tr style="background: #0d9488; color: white;">
+                        <th style="padding: 10px; border: 1px solid #0f766e; width: 35px;">#</th>
+                        <th style="padding: 10px; border: 1px solid #0f766e; width: 35%;">${currentLang === 'ar' ? 'السؤال' : 'Question'}</th>
+                        <th style="padding: 10px; border: 1px solid #0f766e; width: 22%;">${currentLang === 'ar' ? 'إجابة الطالب' : 'Student Answer'}</th>
+                        <th style="padding: 10px; border: 1px solid #0f766e; width: 22%;">${currentLang === 'ar' ? 'الإجابة الصحيحة' : 'Correct Answer'}</th>
+                        <th style="padding: 10px; border: 1px solid #0f766e; width: 60px;">${currentLang === 'ar' ? 'النتيجة' : 'Result'}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${questionsHTML}
+                </tbody>
+            </table>
+
+            <div style="background: linear-gradient(135deg, #fef3c7, #fde68a); padding: 15px; border-radius: 0 0 10px 10px; border-top: 2px solid #f59e0b;">
+                <p style="margin: 0; color: #78350f; text-align: center; font-size: 13px;">
+                    ✏️ <strong>${currentLang === 'ar' ? 'أحسنت يا بطل! استمر في تعلم الجبر!' : 'Great job, champion! Keep learning algebra!'}</strong> ✏️
+                </p>
+                <p style="margin: 5px 0 0 0; color: #78350f; text-align: center; font-size: 12px;">
+                    ${currentLang === 'ar' 
+                        ? 'تم إرسال هذا التقرير تلقائياً | Mr. Mohammed Hesham' 
+                        : 'This report was automatically sent | Mr. Mohammed Hesham'}
+                </p>
+            </div>
+        </div>
+    `;
+
+    const templateParams = {
+        to_email: TARGET_EMAIL,
+        student_name: name,
+        student_class: studentClass,
+        exam_date: date,
+        total_score: score,
+        success_rate: successRate,
+        grade: badge,
+        answers_table: answersHTML
+    };
+
+    emailjs.send(SERVICE_ID, TEMPLATE_ID, templateParams)
+        .then(() => {
+            status.textContent = currentLang === 'ar' 
+                ? '✅ تم إرسال نتيجتك للمعلم!' 
+                : '✅ Your result was sent to the teacher!';
+            status.style.color = '#059669';
+            btn.textContent = currentLang === 'ar' ? '✓ تم الإرسال' : '✓ Sent';
+        })
+        .catch(err => {
+            status.textContent = currentLang === 'ar' 
+                ? '❌ حدث خطأ، حاول مرة أخرى' 
+                : '❌ Something went wrong, try again';
+            status.style.color = '#dc2626';
+            btn.disabled = false;
+            btn.textContent = currentLang === 'ar' ? '📧 حاول مرة أخرى' : '📧 Try Again';
+            console.error('EmailJS Error:', err);
+        });
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    const savedState = loadState();
+    
+    if (savedState && savedState.seed) {
+        currentSeed = savedState.seed;
+        currentLang = savedState.lang || 'ar';
+        timeRemaining = savedState.timeRemaining !== undefined ? savedState.timeRemaining : TOTAL_TIME;
+        answersVisible = savedState.answersVisible || false;
+        
+        document.documentElement.lang = currentLang;
+        document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+        document.getElementById('btn-ar').classList.toggle('active', currentLang === 'ar');
+        document.getElementById('btn-en').classList.toggle('active', currentLang === 'en');
+        document.body.classList.toggle('en-mode', currentLang === 'en');
+        
+        document.querySelectorAll('[data-ar][data-en]').forEach(el => {
+            const arContent = el.getAttribute('data-ar');
+            const enContent = el.getAttribute('data-en');
+            if (arContent && enContent) {
+                el.innerHTML = currentLang === 'ar' ? arContent : enContent;
+            }
+        });
+        
+        console.log('💾 تم استعادة التقدم المحفوظ');
+    } else {
+        currentSeed = Date.now();
+        console.log('🆕 أول زيارة، تم إنشاء بذرة جديدة');
+    }
+    
+    prepareShuffledExam();
+    renderExam();
+    
+    if (savedState) {
+        if (savedState.studentName) {
+            document.getElementById('studentName').value = savedState.studentName;
+        }
+        if (savedState.studentClass) {
+            document.getElementById('studentClass').value = savedState.studentClass;
+        }
+        if (savedState.examDate) {
+            document.getElementById('examDate').value = savedState.examDate;
+        }
+        if (savedState.answers) {
+            restoreAnswers(savedState.answers);
+        }
+    }
+    
+    setupAnswerListeners();
+    setupInputListeners();
+    
+    startTimer();
+    
+    console.log('🎲 تم خلط الأسئلة والخيارات عشوائياً!');
+});
+
+window.addEventListener('beforeunload', () => {
+    saveState(false);
+});
+</script>
+</body>
+</html>
